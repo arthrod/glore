@@ -1,4 +1,4 @@
-import { decode, encode, isServer } from '@repo/utils'
+import { isServer } from '@repo/utils'
 
 import { RESET_COOKIES } from './config'
 import { type Cookie, type CookieKeyOptions, type CookieOptions, type CookieValue } from './types'
@@ -9,11 +9,10 @@ import { parseCookieKey } from './utils'
  */
 export const cookies = {
   /**
-   * Gets a cookie by its name.
+   * Gets a cookie value by its name.
    */
   get<T extends Cookie>(cookie: T, options?: CookieKeyOptions) {
     if (isServer()) return undefined
-
     const name = `${parseCookieKey(cookie, options)}=`
     const decodedCookie = decodeURIComponent(document.cookie)
     const cookieArray = decodedCookie.split(';')
@@ -30,14 +29,6 @@ export const cookies = {
     return undefined
   },
   /**
-   * Gets and decodes a cookie by its name.
-   */
-  getEncoded<T extends Cookie>(cookie: T, options?: CookieKeyOptions) {
-    if (isServer()) return undefined
-    const value = this.get(cookie, options) as string
-    return decode(value) as CookieValue<T>
-  },
-  /**
    * Sets a cookie with the specified name, value and options.
    */
   set<T extends Cookie>(cookie: T, value: CookieValue<T>, options?: CookieOptions) {
@@ -46,13 +37,6 @@ export const cookies = {
     const cookieKey = parseCookieKey(cookie, { prefix, separator })
     const cookieValue = typeof value === 'string' ? value : JSON.stringify(value)
     document.cookie = `${cookieKey}=${cookieValue}; path=${path}; max-age=${maxAge}`
-  },
-  /**
-   * Encodes and sets a cookie with the specified name, value and options.
-   */
-  setEncoded<T extends Cookie>(cookie: T, value: CookieValue<T>, options?: CookieOptions) {
-    if (isServer()) return
-    this.set(cookie, encode(value) as CookieValue<T>, options)
   },
   /**
    * Removes a cookie by its name.

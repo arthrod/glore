@@ -1,7 +1,17 @@
 import { NextResponse, type MiddlewareConfig, type NextMiddleware, type NextRequest } from 'next/server'
 
+import { findUser } from '@/lib/api/users'
+import { createReset, isAuthRequest } from '@/lib/api/utils'
 import { createDatabase } from '@/lib/db/server'
-import { AuthPage, Route } from '@/lib/navigation'
+import { DatabaseError, PostgRESTCode } from '@/lib/db/utils'
+import { Route } from '@/lib/navigation'
+import { setEncryptedCookie } from '@/lib/storage/server'
+
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY
+
+if (!ENCRYPTION_KEY) {
+  throw new Error('ENCRYPTION_KEY is not set')
+}
 
 export const config: MiddlewareConfig = {
   matcher: [
@@ -10,31 +20,29 @@ export const config: MiddlewareConfig = {
 }
 
 export const middleware: NextMiddleware = async (request: NextRequest) => {
+  const next = NextResponse.next({ request: { headers: request.headers } })
+  const isAuth = isAuthRequest(request)
+  const resetUser = createReset(request, next, 'user')
+
   try {
-    let response = NextResponse.next({
-      request: {
-        headers: request.headers,
-      },
-    })
+    let response = next
 
     const db = await createDatabase(() => {
       response = NextResponse.next({ request })
     })
 
-    const isAuth = Object.values(AuthPage).includes(request.nextUrl.pathname as AuthPage)
+    const { data, error } = await db.auth.getUser()
+    if (error) throw error
+    if (!data?.user.id) throw new DatabaseError(PostgRESTCode.INVALID_CREDENTIALS)
 
-    const { error } = await db.auth.getUser()
+    const user = await findUser(db, data.user.id)
+    await setEncryptedCookie('user', user)
 
-    if (error) {
-      return isAuth ? response : NextResponse.redirect(new URL(Route.Login, request.url))
-    }
+    if (isAuth) return NextResponse.redirect(new URL(Route.Home, request.url))
 
-    return isAuth ? NextResponse.redirect(new URL(Route.Home, request.url)) : response
+    return response
   } catch {
-    return NextResponse.next({
-      request: {
-        headers: request.headers,
-      },
-    })
+    await resetUser()
+    return next
   }
 }

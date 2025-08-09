@@ -1,8 +1,8 @@
 import { serialize } from '@repo/utils'
 
-import * as users from '@/lib/api/modules/users/requests'
-import type { UserAnswer, UserAssessment, UserCourse, UserEvaluation, UserLesson } from '@/lib/api/modules/users/types'
 import { type DatabaseClient } from '@/lib/api/types'
+import { getCurrentUser } from '@/lib/api/users'
+import type { UserAnswer, UserAssessment, UserCourse, UserEvaluation, UserLesson } from '@/lib/api/users/types'
 import { DatabaseError, PostgRESTCode } from '@/lib/db/utils'
 import { getLocale } from '@/lib/i18n/server'
 
@@ -10,7 +10,7 @@ import { parseCourse } from './parser'
 import { courseQuery } from './queries'
 import type { Course } from './types'
 
-export const list = async (db: DatabaseClient): Promise<Course[]> => {
+export const listCourses = async (db: DatabaseClient): Promise<Course[]> => {
   const { data, error } = await db.from('courses').select(courseQuery)
 
   if (error) throw error
@@ -19,7 +19,7 @@ export const list = async (db: DatabaseClient): Promise<Course[]> => {
   return data.map(course => parseCourse(course))
 }
 
-export const find = async (db: DatabaseClient, slug: string): Promise<Course> => {
+export const findCourse = async (db: DatabaseClient, slug: string): Promise<Course> => {
   const { data, error } = await db.from('courses').select(courseQuery).eq('slug', slug).single()
 
   if (error) throw error
@@ -29,7 +29,7 @@ export const find = async (db: DatabaseClient, slug: string): Promise<Course> =>
 }
 
 export const enrollUser = async (db: DatabaseClient, courseId: number): Promise<UserCourse> => {
-  const user = users.current()
+  const user = await getCurrentUser()
   const locale = await getLocale()
 
   const { data, error } = await db
@@ -44,7 +44,7 @@ export const enrollUser = async (db: DatabaseClient, courseId: number): Promise<
 }
 
 export const completeLesson = async (db: DatabaseClient, id: number): Promise<UserLesson> => {
-  const user = users.current()
+  const user = await getCurrentUser()
 
   const { data, error } = await db
     .from('user_lessons')
@@ -58,7 +58,7 @@ export const completeLesson = async (db: DatabaseClient, id: number): Promise<Us
 }
 
 export const submitAnswers = async (db: DatabaseClient, answers: { id: number }[]): Promise<UserAnswer[]> => {
-  const user = users.current()
+  const user = await getCurrentUser()
 
   const { data, error } = await db
     .from('user_answers')
@@ -75,7 +75,7 @@ export const submitEvaluations = async (
   db: DatabaseClient,
   evaluations: { id: number; value: number }[],
 ): Promise<UserEvaluation[]> => {
-  const user = users.current()
+  const user = await getCurrentUser()
 
   const { data, error } = await db
     .from('user_evaluations')
@@ -89,7 +89,7 @@ export const submitEvaluations = async (
 }
 
 export const submitAssessment = async (db: DatabaseClient, id: number, value: number): Promise<UserAssessment> => {
-  const user = users.current()
+  const user = await getCurrentUser()
 
   const { data, error } = await db
     .from('user_assessments')
@@ -105,4 +105,16 @@ export const submitAssessment = async (db: DatabaseClient, id: number, value: nu
   if (!data) throw new DatabaseError(PostgRESTCode.NO_RESULTS)
 
   return serialize(data)
+}
+
+export * from './types'
+
+export default {
+  list: listCourses,
+  find: findCourse,
+  enrollUser,
+  completeLesson,
+  submitAnswers,
+  submitEvaluations,
+  submitAssessment,
 }

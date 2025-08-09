@@ -6,7 +6,7 @@ import { decodeAsync, encodeAsync } from '@repo/utils'
 
 import { RESET_COOKIES } from './config'
 import { type Cookie, type CookieKeyOptions, type CookieOptions, type CookieValue } from './types'
-import { parseCookieKey } from './utils'
+import { decrypt, encrypt, parseCookieKey } from './utils'
 
 /**
  * Gets a cookie server-side by its name.
@@ -24,13 +24,19 @@ export const getCookie = async <T extends Cookie>(cookie: T, options?: CookieKey
 }
 
 /**
- * Decodes and gets a cookie server-side by its name.
+ * Gets an encrypted cookie value by its name.
  */
-export const getEncodedCookie = async <T extends Cookie>(cookie: T, options?: CookieKeyOptions) => {
-  const value = await getCookie(cookie, options)
-  if (!value) return undefined
+export const getEncryptedCookie = async <T extends Cookie>(cookie: T) => {
+  const decrypted = decrypt(await getCookie(cookie))
+  return JSON.parse(await decodeAsync(decrypted)) as CookieValue<T>
+}
 
-  return await decodeAsync(value)
+/**
+ * Sets an encrypted cookie with the specified name, value and options.
+ */
+export const setEncryptedCookie = async <T extends Cookie>(cookie: T, value: CookieValue<T>) => {
+  const encoded = await encodeAsync(value)
+  await setCookie(cookie, encrypt(encoded) as CookieValue<T>)
 }
 
 /**
@@ -42,14 +48,6 @@ export const setCookie = async <T extends Cookie>(cookie: T, value: CookieValue<
   const cookieKey = parseCookieKey(cookie, { prefix, separator })
   const cookieValue = typeof value === 'string' ? value : JSON.stringify(value)
   set(cookieKey, cookieValue, cookieOptions)
-}
-
-/**
- * Encodes and sets a cookie server-side using the specified name, value and options.
- */
-export const setEncodedCookie = async <T extends Cookie>(cookie: T, value: CookieValue<T>, options?: CookieOptions) => {
-  const encoded = await encodeAsync(value)
-  await setCookie(cookie, encoded as CookieValue<T>, options)
 }
 
 /**

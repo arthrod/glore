@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 import { serialize, type AnyRecord } from '@repo/utils'
 
-import { type API_MODULES } from '@/lib/api/config'
+import { type api as Api } from '@/lib/api'
 import { type DatabaseClient, type SelectData } from '@/lib/api/types'
 import { type TableName } from '@/lib/db/types'
 import { AuthPage, type Route } from '@/lib/navigation'
@@ -20,9 +20,9 @@ export const timestamps = `
 /**
  * Creates an API client for client or server-side usage.
  */
-export const createClient = (api: typeof API_MODULES, db: DatabaseClient) =>
+export const createClient = (client: typeof Api, db: DatabaseClient) =>
   Object.fromEntries(
-    Object.entries(api).map(([moduleName, module]) => [
+    Object.entries(client).map(([moduleName, module]) => [
       moduleName,
       Object.fromEntries(
         Object.entries(module).map(([requestName, request]) => [
@@ -32,8 +32,8 @@ export const createClient = (api: typeof API_MODULES, db: DatabaseClient) =>
       ),
     ]),
   ) as {
-    [K in keyof typeof api]: {
-      [R in keyof (typeof api)[K]]: (typeof api)[K][R] extends (db: DatabaseClient, ...args: infer P) => infer Ret
+    [K in keyof typeof Api]: {
+      [R in keyof (typeof Api)[K]]: (typeof Api)[K][R] extends (db: DatabaseClient, ...args: infer P) => infer Ret
         ? (...args: P) => Ret
         : never
     }

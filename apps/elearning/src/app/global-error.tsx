@@ -13,7 +13,7 @@ import { ServerErrorGraphic } from '@/components/ui/graphics/server-error'
 import { LOCALES } from '@/lib/i18n/config'
 import { localize } from '@/lib/i18n/utils'
 import { Route } from '@/lib/navigation'
-import { cookies } from '@/lib/storage/client'
+import { cookies } from '@/lib/storage'
 import config from 'config/app.json'
 import errors from 'config/translations/static/errors.json'
 

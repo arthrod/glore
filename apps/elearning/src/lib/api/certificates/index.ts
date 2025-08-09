@@ -1,10 +1,10 @@
-import { parseCertificate } from '@/lib/api/modules/certificates/parser'
+import { parseCertificate } from '@/lib/api/certificates/parser'
 import { type DatabaseClient } from '@/lib/api/types'
 import { DatabaseError, PostgRESTCode } from '@/lib/db/utils'
 
 import { certificateQuery } from './queries'
 
-export const find = async (db: DatabaseClient, id: number) => {
+export const findCertificate = async (db: DatabaseClient, id: number) => {
   const { data, error } = await db.from('certificates').select(certificateQuery).eq('id', id).single()
 
   if (error) throw error
@@ -13,11 +13,18 @@ export const find = async (db: DatabaseClient, id: number) => {
   return parseCertificate(data)
 }
 
-export const list = async (db: DatabaseClient) => {
+export const listCertificates = async (db: DatabaseClient) => {
   const { data, error } = await db.from('certificates').select(certificateQuery)
 
   if (error) throw error
   if (!data) throw new DatabaseError(PostgRESTCode.NO_RESULTS)
 
   return data.map(parseCertificate)
+}
+
+export * from './types'
+
+export default {
+  find: findCertificate,
+  list: listCertificates,
 }

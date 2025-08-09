@@ -7,12 +7,12 @@ import { type IntlRecord } from '@/lib/i18n/types'
 import { type createApi } from './server'
 
 /**
- * API client type.
+ * Internal API client.
  */
 export type Api = ReturnType<typeof createApi>
 
 /**
- * Entity from the database with keys transformed to camel case and optional foreign keys or timestamps.
+ * Entity from the database with camelized keys and optional foreign keys and timestamps.
  */
 export type Entity<
   T extends TableName,

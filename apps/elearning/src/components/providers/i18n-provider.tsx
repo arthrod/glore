@@ -7,7 +7,7 @@ import { IntlProvider } from 'use-intl/react'
 
 import { timezone } from '@repo/utils'
 
-import { cookies } from '@/lib/storage/client'
+import { cookies } from '@/lib/storage'
 import app from 'config/app.json'
 
 export interface I18nProviderProps

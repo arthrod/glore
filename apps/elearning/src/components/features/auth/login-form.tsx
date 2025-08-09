@@ -28,7 +28,7 @@ import { Link } from '@/components/ui/link'
 import { PasswordInput } from '@/components/ui/password-input'
 import { useApi } from '@/hooks/use-api'
 import { useTranslations } from '@/hooks/use-translations'
-import { type User } from '@/lib/api/modules/users/types'
+import { type User } from '@/lib/api/users/types'
 import { PostgRESTCode, type DatabaseError } from '@/lib/db/utils'
 import { externalRoute, Route } from '@/lib/navigation'
 import { asset } from '@/lib/storage/utils'
@@ -132,7 +132,7 @@ export const LoginForm = (props: React.ComponentPropsWithoutRef<'form'>) => {
       }
 
       try {
-        await api.auth.login({ ...user, password })
+        await api.auth.login({ email: user.email, password })
       } catch (e) {
         setSubmitting(false)
         const error = e as DatabaseError
